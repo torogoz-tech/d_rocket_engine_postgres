@@ -4,15 +4,14 @@
   <img src="assets/banner.png" alt="d_rocket_engine_postgres banner" width="100%">
 </p>
 
-> **PostgreSQL engine for [d_rocket 2.0](https://pub.dev/packages/d_rocket).**
+> **PostgreSQL engine for [d_rocket 2.7](https://pub.dev/packages/d_rocket).**
 > The runtime that powers the `PgDb` facade over the
 > Postgres wire protocol. Lockstep with
 > [`d_rocket_engine_sqlite`](../d_rocket_engine_sqlite/):
-> the second of three engine packages that ship in
-> 2.0 (SQLite, Postgres, libsql_wasm).
+> the Postgres engine in the 2.7 compatibility line.
 
 `d_rocket` is engine-agnostic. Each database
-backend (SQLite, Postgres, libsql_wasm, …)
+backend (SQLite, Postgres, IndexedDB on the web, …)
 ships as its own `d_rocket_engine_*` package.
 This package is the **Postgres** implementation.
 
@@ -22,7 +21,7 @@ This package is the **Postgres** implementation.
 | --- | --- |
 | `d_rocket_engine_sqlite` | Local / single-user apps. Embedded engine. ~500KB binary. |
 | `d_rocket_engine_postgres` | Multi-user / multi-machine apps. Server-side backend. |
-| `d_rocket_engine_libsql_wasm` | Browser / edge runtime. WASM engine. (Phase 4) |
+| `d_rocket_engine_web` | Browser runtime backed by IndexedDB. |
 
 For a single-player or single-user app,
 **`d_rocket_engine_sqlite` is the right choice** —
@@ -32,25 +31,24 @@ app, **`d_rocket_engine_postgres` is the right
 choice** — Postgres handles concurrent writers,
 replication, and large datasets.
 
-## Status: 2.0.0 MVP
+## Status: 2.7.0 compatibility line
 
-| Feature | 2.0.0 (this release) | 2.1 (planned) |
-| --- | --- | --- |
-| `PostgresEngine` (`DbEngine`) | ✅ | — |
-| `PostgresQueryProvider` (`AsyncQueryProvider`) | ✅ | — |
-| `PgDb` facade + `DbContext` | ✅ | — |
-| `dRocketPostgres()` registration | ✅ | — |
-| Auto-migrator (via d_rocket core) | ✅ | — |
-| `BEGIN` / `COMMIT` / `ROLLBACK` | ✅ | — |
-| `?`-placeholder auto-rewrite to `$N` | ✅ | — |
-| Error wrapping (`DatabaseException` + cause) | ✅ | — |
-| `INSERT ... RETURNING` codegen support | ✅ (raw SQL only) | Full LINQ |
-| SQL LINQ `Queryable<T>` (`db.set<T>().where(...)`) | ❌ (deferred) | ✅ |
-| Connection pooling | ❌ (use `postgres_pool` directly) | Built-in pool |
-| `LISTEN` / `NOTIFY`-based reactive queries | ✅ (raw, no async libpq) | ✅ |
-| FFI bindings to libpq | ❌ (wire protocol only) | Maybe |
+| Feature | Current contract |
+| --- | --- |
+| `PostgresEngine` (`DbEngine`) | Supported |
+| `PostgresQueryProvider` (`AsyncQueryProvider`) | Supported |
+| `PgDb` facade + `DbContext` | Supported |
+| `dRocketPostgres()` registration | Supported |
+| Auto-migrator through d_rocket core | Supported |
+| `BEGIN` / `COMMIT` / `ROLLBACK` | Supported |
+| `?` placeholder rewrite to `$N` | Supported |
+| Error wrapping with `DatabaseException` | Supported |
+| SQL LINQ pushdown | Explicitly SQLite-only |
+| Connection pooling | Use `postgres_pool` directly |
+| `LISTEN` / `NOTIFY` advanced access | Available through the underlying connection |
+| libpq FFI | Not included; wire protocol only |
 
-## What you can do in 2.0.0
+## What you can do
 
 * Connect to any Postgres 9.6+ instance over TCP.
 * Run raw SQL (SELECT / INSERT / UPDATE / DELETE) with
@@ -64,23 +62,13 @@ replication, and large datasets.
   `db.provider.connection`) for advanced cases
   (COPY, LISTEN/NOTIFY, etc.).
 
-## What you can NOT do in 2.0.0 (deferred to 2.1)
+## Explicit boundaries
 
-* The SQL LINQ `Queryable<T>` (the
-  `db.set<T>().where(...)` extension). For
-  2.0.0, use `db.provider.selectAsync(...)` and
-  `db.provider.executeAsync(...)` directly. The
-  `Queryable<T>` is a 2.1 feature; the Postgres
-  dialect shares 90% of the SQLite translator's
-  logic, but the remaining 10% (placeholder
-  conversion, RETURNING clause, SERIAL/BIGSERIAL
-  handling, parameter types) is a 2.1
-  feature.
-* Built-in connection pooling. For 2.0.0, use
-  `package:postgres_pool` directly and wrap each
-  pooled connection in a `PostgresQueryProvider`.
-  The d_rocket engine will provide a pooled
-  facade in 2.1.
+* SQL LINQ `Queryable<T>` pushdown is not advertised for this engine. Use
+  `db.provider.selectAsync(...)` and `db.provider.executeAsync(...)` for raw
+  asynchronous SQL. SQLite remains the authoritative LINQ engine.
+* Built-in connection pooling is not included. Use `package:postgres_pool`
+  directly and wrap each pooled connection in a `PostgresQueryProvider`.
 
 ## Wire protocol vs libpq FFI
 
@@ -100,7 +88,7 @@ trade-off:
 | Server-side cursors | Partial | Full |
 | Network transport | TCP only | TCP / Unix socket |
 
-For 2.0.0 the wire protocol covers the 99%
+The wire protocol covers the common
 case and works on every platform Dart
 supports (including Flutter on Android, iOS,
 and Web). A future 2.x release may add a
@@ -113,8 +101,8 @@ need libpq's extra features.
 
 ```yaml
 dependencies:
-  d_rocket: ^2.1.0
-  d_rocket_engine_postgres: ^2.1.0
+  d_rocket: ^2.7.0
+  d_rocket_engine_postgres: ^2.7.0
 ```
 
 ### main.dart

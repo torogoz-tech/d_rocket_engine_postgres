@@ -6,6 +6,18 @@ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Future changes will be listed here.
+
+## [2.7.0] — 2026-12-09
+
+### Compatibility
+
+* Aligned the Postgres engine package with d_rocket 2.7.0.
+* Kept raw SQL and asynchronous query contracts unchanged while parity work
+  remains explicitly tracked in the compatibility matrix.
+
 ## [2.1.0] — Unreleased
 
 ### Compatibility
