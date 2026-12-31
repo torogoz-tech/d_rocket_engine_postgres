@@ -1,4 +1,4 @@
-/// 🚀 d_rocket_engine_postgres — PostgreSQL engine for d_rocket 2.0.
+/// 🚀 d_rocket_engine_postgres — PostgreSQL engine for d_rocket 3.0.
 ///
 /// The runtime that powers the `PgDb` facade
 /// of [d_rocket](https://pub.dev/packages/d_rocket)
@@ -14,8 +14,8 @@
 /// ```yaml
 /// # pubspec.yaml
 /// dependencies:
-///   d_rocket: ^2.0.0
-///   d_rocket_engine_postgres: ^2.0.0
+///   d_rocket: ^3.0.0
+///   d_rocket_engine_postgres: ^3.0.0
 /// ```
 ///
 /// ```dart
@@ -44,7 +44,7 @@
 /// }
 /// ```
 ///
-/// ## What is included in 2.0.0
+/// ## What is included in 3.0.0
 ///
 /// * `PostgresEngine` (the `DbEngine` contract).
 /// * `PostgresQueryProvider` (the
@@ -69,23 +69,18 @@
 ///   `d_rocket` core's `auto_migration.dart`).
 /// * Connection pooling (via `src/pg/pool.dart`).
 ///
-/// ## What is NOT in 2.0.0 (deferred to 2.1)
+/// ## Current provider boundaries
 ///
-/// * `groupBy` / `join` / `groupJoin` LINQ
-///   operators (their return types are
-///   SQLite-flavoured; the Postgres engine
-///   would need its own
-///   `PostgresGroupedQueryable` /
-///   `PostgresJoinedQueryable`). For 2.0.0
-///   the user can do joins via raw SQL on
-///   `db.provider.selectAsync`.
-/// * LISTEN/NOTIFY-based reactive queries
-///   (a 2.2 feature).
+/// * SQLite remains the reference engine for complete LINQ push-down. Use the
+///   typed Postgres SQL provider for operations outside the supported shared
+///   query contract.
+/// * Platform-specific behavior is documented as an explicit boundary rather
+///   than presented as full SQLite parity.
 ///
-/// ## Phase 8.9 (2.0.0): LISTEN/NOTIFY
+/// ## LISTEN/NOTIFY
 ///
 /// The LISTEN/NOTIFY feature is INCLUDED
-/// in 2.0.0 (not deferred to 2.2 anymore).
+/// in the current Postgres engine package.
 /// See `PostgresListenNotify` + the
 /// `installNotifyTriggersSql` helper.
 library;

@@ -1,7 +1,7 @@
 /// The `DbSet<T>.asQueryable` extension for
 /// the Postgres engine.
 ///
-/// In d_rocket 2.0.0, the Postgres engine
+/// In d_rocket 3.0.0, the Postgres engine
 /// uses the engine-agnostic [Queryable] from
 /// d_rocket core (the same class the SQLite
 /// engine uses). The only engine-specific
@@ -10,10 +10,10 @@
 /// 1. The [PostgresDialect] (overrides
 ///    `STRPOS` for String.contains and
 ///    `jsonb_build_object` for map literals).
-/// 2. The [PostgresQueryProvider] (the
-///    wire-protocol client; rewrites `?`
-///    placeholders to `$1, $2, ...` on the
-///    wire).
+/// 2. The Postgres [AsyncQueryProvider]
+///    (either a direct provider or the built-in
+///    pool; the pool rewrites placeholders on
+///    the physical connection).
 ///
 /// The Postgres engine is async-only (it
 /// does NOT implement [LegacySyncQueryProvider]
@@ -41,28 +41,25 @@ import 'package:d_rocket/d_rocket.dart';
 import 'pg/pg_dialect.dart';
 import 'pg/query_provider.dart';
 
-/// helper: extracts a [PostgresQueryProvider]
-/// from a `DbSet<T>` (via the async
-/// attachment slot). Returns null if no
-/// Postgres provider is attached.
-PostgresQueryProvider? _pgProviderOf<T>(DbSet<T> set) {
+/// Helper: extracts the async provider from a
+/// `DbSet<T>` via its attachment slot.
+AsyncQueryProvider? _pgProviderOf<T>(DbSet<T> set) {
   final AsyncQueryProvider? fromAsync = set.asyncProvider;
-  if (fromAsync is PostgresQueryProvider) return fromAsync;
-  return null;
+  return fromAsync;
 }
 
 /// (the bridge): a `DbSet<T>.asQueryable`
 /// extension. Returns the engine-agnostic
 /// [Queryable] from d_rocket core, wired
-/// to the attached [PostgresQueryProvider]
+/// to the attached Postgres async provider
 /// and the [PostgresDialect].
 extension PostgresDbSetExtension<T> on DbSet<T> {
   Queryable<T> asQueryable() {
-    final PostgresQueryProvider? pg = _pgProviderOf(this);
+    final AsyncQueryProvider? pg = _pgProviderOf(this);
     if (pg == null) {
       throw UnsupportedError(
         'DbSet<T>.asQueryable() requires a '
-        'PostgresQueryProvider. Use `PgDb.set<T>()` '
+        'Postgres async provider. Use `PgDb.set<T>()` '
         'instead of creating a DbSet directly — the '
         '`PgDb` facade auto-attaches the provider.',
       );
@@ -117,8 +114,7 @@ extension DbSetLinqExtension<T> on DbSet<T> {
 
   /// `ORDER BY ... ASC`. Mirrors
   /// [Queryable.orderBy_].
-  Queryable<T> orderBy(Expr keySelector) =>
-      asQueryable().orderBy_(keySelector);
+  Queryable<T> orderBy(Expr keySelector) => asQueryable().orderBy_(keySelector);
 
   /// `ORDER BY ... DESC`. Mirrors
   /// [Queryable.orderByDescending_].

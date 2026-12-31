@@ -29,7 +29,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      TEST_PG_URL: postgres://d_rocket_ci:d_rocket_ci@localhost:5432/d_rocket_ci
+      TEST_PG_URL: postgres://d_rocket_ci:d_rocket_ci@localhost:5432/d_rocket_ci?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4

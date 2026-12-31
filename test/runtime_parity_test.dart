@@ -79,11 +79,21 @@ void main() {
             'VALUES (\$1, \$2, \$3), (\$4, \$5, \$6), (\$7, \$8, \$9), '
             '(\$10, \$11, \$12), (\$13, \$14, \$15)',
             <Object?>[
-              'Alice', 30, true,
-              'Bob', 17, true,
-              'Carol', 25, false,
-              'Dave', 45, true,
-              'Eve', 12, true,
+              'Alice',
+              30,
+              true,
+              'Bob',
+              17,
+              true,
+              'Carol',
+              25,
+              false,
+              'Dave',
+              45,
+              true,
+              'Eve',
+              12,
+              true,
             ],
           );
 
@@ -97,12 +107,10 @@ void main() {
             [18, true],
           );
           expect(rows, hasLength(2));
-          final names = rows
-              .map((r) => (r as Map<String, Object?>)['name'])
-              .toList();
+          final names =
+              rows.map((r) => (r as Map<String, Object?>)['name']).toList();
           expect(names, ['Alice', 'Dave'],
-              reason:
-                  'Postgres must return the same names as SQLite '
+              reason: 'Postgres must return the same names as SQLite '
                   'for the same query');
         } finally {
           await db.close();
@@ -142,35 +150,33 @@ void main() {
           }
 
           // The Postgres engine uses
-        // STRPOS for String.contains.
-        // This is the only test that
-        // exercises the dialect
-        // difference at the runtime
-        // level (the SQL parity is
-        // covered separately in
-        // sql_parity_test.dart).
-        //
-        // INSTR (SQLite) and STRPOS (Postgres)
-        // are both case-sensitive. So the
-        // search for 'alice' (lowercase) only
-        // matches the lowercase row, not
-        // 'Alice'. This matches the in-
-        // memory String.contains semantics.
-        final rows = await db.provider.selectAsync(
-          "SELECT name FROM parity_search "
-          "WHERE STRPOS(name, ?) > ? "
-          "ORDER BY name",
-          ['alice', 0],
-        );
-        expect(rows, hasLength(1));
-        final names = rows
-            .map((r) => (r as Map<String, Object?>)['name'])
-            .toList();
-        expect(names, ['alice (lowercase)'],
-            reason:
-                'STRPOS is case-sensitive (matches the in-memory '
-                'String.contains semantics and the SQLite INSTR '
-                'behaviour)');
+          // STRPOS for String.contains.
+          // This is the only test that
+          // exercises the dialect
+          // difference at the runtime
+          // level (the SQL parity is
+          // covered separately in
+          // sql_parity_test.dart).
+          //
+          // INSTR (SQLite) and STRPOS (Postgres)
+          // are both case-sensitive. So the
+          // search for 'alice' (lowercase) only
+          // matches the lowercase row, not
+          // 'Alice'. This matches the in-
+          // memory String.contains semantics.
+          final rows = await db.provider.selectAsync(
+            "SELECT name FROM parity_search "
+            "WHERE STRPOS(name, ?) > ? "
+            "ORDER BY name",
+            ['alice', 0],
+          );
+          expect(rows, hasLength(1));
+          final names =
+              rows.map((r) => (r as Map<String, Object?>)['name']).toList();
+          expect(names, ['alice (lowercase)'],
+              reason: 'STRPOS is case-sensitive (matches the in-memory '
+                  'String.contains semantics and the SQLite INSTR '
+                  'behaviour)');
         } finally {
           await db.close();
         }
@@ -208,9 +214,8 @@ void main() {
             [3, 5],
           );
           expect(rows, hasLength(3));
-          final values = rows
-              .map((r) => (r as Map<String, Object?>)['n'])
-              .toList();
+          final values =
+              rows.map((r) => (r as Map<String, Object?>)['n']).toList();
           expect(values, [50, 60, 70]);
         } finally {
           await db.close();
@@ -248,8 +253,7 @@ void main() {
             [true],
           );
           expect(activeRows, hasLength(1));
-          final activeCount =
-              (activeRows.first as Map<String, Object?>)['c'];
+          final activeCount = (activeRows.first as Map<String, Object?>)['c'];
           // Postgres returns COUNT(*) as
           // int (the type is BIGINT, but
           // the postgres client library
@@ -261,8 +265,7 @@ void main() {
             'SELECT COUNT(*) AS c FROM parity_count WHERE active = \$1',
             [false],
           );
-          expect(
-              (inactiveRows.first as Map<String, Object?>)['c'], 2);
+          expect((inactiveRows.first as Map<String, Object?>)['c'], 2);
         } finally {
           await db.close();
         }
@@ -303,9 +306,8 @@ void main() {
             'SELECT name FROM parity_iud ORDER BY name',
           );
           expect(rows, hasLength(2));
-          final names = rows
-              .map((r) => (r as Map<String, Object?>)['name'])
-              .toList();
+          final names =
+              rows.map((r) => (r as Map<String, Object?>)['name']).toList();
           expect(names, ['Alice', 'Bob']);
 
           // UPDATE.
@@ -316,9 +318,7 @@ void main() {
           final afterUpdate = await db.provider.selectAsync(
             'SELECT name FROM parity_iud ORDER BY name',
           );
-          expect(
-              (afterUpdate.first as Map<String, Object?>)['name'],
-              'Alicia');
+          expect((afterUpdate.first as Map<String, Object?>)['name'], 'Alicia');
 
           // DELETE.
           await db.provider.executeAsync(
@@ -348,8 +348,7 @@ void main() {
           config: const PoolConfig(min: 1, max: 2),
         );
         try {
-          await pool.executeAsync(
-            'CREATE TEMP TABLE parity_tx (n INT)');
+          await pool.executeAsync('CREATE TEMP TABLE parity_tx (n INT)');
           await pool.beginTransactionAsync();
           try {
             await pool.executeAsync(

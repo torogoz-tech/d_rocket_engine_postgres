@@ -1,11 +1,6 @@
 name: d_rocket_engine_postgres
-description: >-
-  PostgreSQL engine for d_rocket 2.0: implements the
-  DbEngine contract over the Postgres v3 wire protocol
-  (via package:postgres). Use it for multi-user /
-  multi-machine backends; for local single-user apps,
-  prefer d_rocket_engine_sqlite.
-version: 2.7.0
+description: PostgreSQL engine for d_rocket applications using asynchronous database access.
+version: 3.0.0
 
 repository: https://github.com/torogoz-tech/d_rocket_engine_postgres
 homepage: https://github.com/torogoz-tech/d_rocket_engine_postgres
@@ -21,12 +16,9 @@ topics:
 
 environment:
   sdk: ^3.6.0
-  flutter: ">=3.10.0"
 
 dependencies:
-  flutter:
-    sdk: flutter
-  d_rocket: ^2.7.0
+  d_rocket: ^3.0.0
   meta: ^1.17.0
   # The Postgres wire-protocol client. We use the
   # `postgres` package (by stablekernel) for the
@@ -42,9 +34,6 @@ dependencies:
   postgres: ^3.5.0
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^6.0.0
   lints: ^6.0.0
   test: ^1.30.0
 
@@ -59,5 +48,3 @@ platforms:
   # to JS. A web-friendly Postgres engine
   # (PGlite WASM) would ship as a separate
   # `d_rocket_engine_postgres_web` package.
-
-flutter:

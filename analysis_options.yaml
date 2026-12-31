@@ -6,6 +6,7 @@ analyzer:
     strict-inference: true
   exclude:
     - test/integration/listen_notify_pg_test.dart
+    - build/**
 
 linter:
   rules:

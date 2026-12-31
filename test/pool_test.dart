@@ -182,8 +182,8 @@ void main() {
           engine: engine,
         );
         try {
-          expect(db.provider, isA<PostgresPool>());
-          final pool = db.provider as PostgresPool;
+          expect(db.provider, isA<AsyncQueryProvider>());
+          final PostgresPool pool = db.provider as PostgresPool;
           expect(pool.totalCount, 2,
               reason: 'warmup should have opened 2 connections');
         } finally {
@@ -204,10 +204,9 @@ void main() {
           engine: engine,
         );
         try {
-          expect(db.provider, isA<PostgresPool>());
-          final pool = db.provider as PostgresPool;
-          expect(pool.totalCount, 1,
-              reason: 'default PoolConfig has min=1');
+          expect(db.provider, isA<AsyncQueryProvider>());
+          final PostgresPool pool = db.provider as PostgresPool;
+          expect(pool.totalCount, 1, reason: 'default PoolConfig has min=1');
         } finally {
           await db.close();
         }

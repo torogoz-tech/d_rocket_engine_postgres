@@ -69,10 +69,9 @@ class PostgresQueryProvider implements AsyncQueryProvider {
     required String url,
     String? password,
   }) async {
-    final String effectiveUrl =
-        (password != null && !_urlHasPassword(url))
-            ? _injectPassword(url, password)
-            : url;
+    final String effectiveUrl = (password != null && !_urlHasPassword(url))
+        ? _injectPassword(url, password)
+        : url;
     return _wrapOpen(Connection.openFromUrl(effectiveUrl));
   }
 

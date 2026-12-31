@@ -1,4 +1,4 @@
-/// The PostgreSQL engine for d_rocket 2.0.
+/// The PostgreSQL engine for d_rocket 3.0.
 ///
 /// Implements d_rocket's [DbEngine] contract over
 /// the Postgres wire protocol. Register it once

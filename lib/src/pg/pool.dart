@@ -287,6 +287,11 @@ class PostgresPool implements AsyncQueryProvider {
 
   @override
   Future<void> executeAsync(String sql, [List<Object?>? binds]) async {
+    final PostgresQueryProvider? transaction = _txnConn;
+    if (transaction != null) {
+      await transaction.executeAsync(sql, binds);
+      return;
+    }
     final PostgresQueryProvider conn = await _acquire();
     try {
       await conn.executeAsync(sql, binds);
@@ -297,6 +302,10 @@ class PostgresPool implements AsyncQueryProvider {
 
   @override
   Future<List<Object?>> selectAsync(String sql, [List<Object?>? binds]) async {
+    final PostgresQueryProvider? transaction = _txnConn;
+    if (transaction != null) {
+      return transaction.selectAsync(sql, binds);
+    }
     final PostgresQueryProvider conn = await _acquire();
     try {
       return await conn.selectAsync(sql, binds);
@@ -307,6 +316,10 @@ class PostgresPool implements AsyncQueryProvider {
 
   @override
   Future<int> lastInsertRowIdAsync() async {
+    final PostgresQueryProvider? transaction = _txnConn;
+    if (transaction != null) {
+      return transaction.lastInsertRowIdAsync();
+    }
     final PostgresQueryProvider conn = await _acquire();
     try {
       return await conn.lastInsertRowIdAsync();

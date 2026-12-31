@@ -166,10 +166,18 @@ void main() {
             'INSERT INTO pg_linq_test_users (id, name, age) '
             'VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?)',
             [
-              1, 'Alice', 30,
-              2, 'Bob', 17,
-              3, 'Carol', 25,
-              4, 'Dave', 42,
+              1,
+              'Alice',
+              30,
+              2,
+              'Bob',
+              17,
+              3,
+              'Carol',
+              25,
+              4,
+              'Dave',
+              42,
             ],
           );
           // Direct SQL with the same shape
@@ -192,7 +200,8 @@ void main() {
           final sortedAges = <int>[...ages]..sort();
           expect(ages, equals(sortedAges));
         } finally {
-          await db.provider.executeAsync('DROP TABLE IF EXISTS pg_linq_test_users');
+          await db.provider
+              .executeAsync('DROP TABLE IF EXISTS pg_linq_test_users');
           await db.close();
         }
       },

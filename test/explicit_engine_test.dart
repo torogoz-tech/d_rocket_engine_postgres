@@ -53,7 +53,7 @@ void main() {
           expect(db.isOpen, isTrue);
           // The provider is the Postgres
           // engine's query provider.
-          expect(db.provider, isA<PostgresQueryProvider>());
+          expect(db.provider, isA<AsyncQueryProvider>());
         } finally {
           await db.close();
         }

@@ -57,8 +57,8 @@ void main() {
         );
         try {
           // Insert with 2 binds.
-          await pool.executeAsync(
-            'CREATE TEMP TABLE pr_rewrite (n INT, s TEXT)');
+          await pool
+              .executeAsync('CREATE TEMP TABLE pr_rewrite (n INT, s TEXT)');
           await pool.executeAsync(
             'INSERT INTO pr_rewrite (n, s) VALUES (\$1, \$2)',
             [42, 'hello'],
@@ -96,7 +96,7 @@ void main() {
           // Postgres would complain about
           // unbound parameters).
           await pool.executeAsync(
-            'CREATE TEMP TABLE pr_rewrite2 (a INT, b INT, c INT)');
+              'CREATE TEMP TABLE pr_rewrite2 (a INT, b INT, c INT)');
           await pool.executeAsync(
             'INSERT INTO pr_rewrite2 (a, b, c) VALUES (?, ?, ?)',
             [1, 2, 3],
@@ -148,8 +148,7 @@ void main() {
         try {
           await pool.beginTransactionAsync();
           try {
-            await pool.executeAsync(
-              'CREATE TEMP TABLE pr_rewrite3 (n INT)');
+            await pool.executeAsync('CREATE TEMP TABLE pr_rewrite3 (n INT)');
             await pool.executeAsync(
               'INSERT INTO pr_rewrite3 (n) VALUES (?)',
               [99],
@@ -211,9 +210,8 @@ void main() {
             [2],
           );
           expect(rows, hasLength(2));
-          final names = rows
-              .map((r) => (r as Map<String, Object?>)['name'])
-              .toList();
+          final names =
+              rows.map((r) => (r as Map<String, Object?>)['name']).toList();
           expect(names, ['Bob', 'Carol']);
         } finally {
           await pool.disposeAsync();

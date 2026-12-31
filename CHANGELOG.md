@@ -6,9 +6,21 @@ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0]
 
-Future changes will be listed here.
+* Removed the unnecessary direct Flutter SDK dependency from the PostgreSQL
+  runtime so pure Dart server and CLI consumers keep a smaller graph.
+* Fixed `PgDb` to support the engine's pooled async provider instead of
+  requiring a single connection instance.
+* Transactions now route every pool operation through the same connection,
+  preserving temporary tables and session state until commit or rollback.
+* Standardized LISTEN/NOTIFY integration tests on `TEST_PG_URL` and removed a
+  workstation-specific debug test and hardcoded credentials.
+
+### Verification scope
+
+* The engine contract and skip-gated tests cover the local provider behavior.
+  Live PostgreSQL integration is exercised when `TEST_PG_URL` is available.
 
 ## [2.7.0] — 2026-12-09
 
@@ -18,7 +30,7 @@ Future changes will be listed here.
 * Kept raw SQL and asynchronous query contracts unchanged while parity work
   remains explicitly tracked in the compatibility matrix.
 
-## [2.1.0] — Unreleased
+## [2.1.0]
 
 ### Compatibility
 

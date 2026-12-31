@@ -4,11 +4,11 @@
   <img src="assets/banner.png" alt="d_rocket_engine_postgres banner" width="100%">
 </p>
 
-> **PostgreSQL engine for [d_rocket 2.7](https://pub.dev/packages/d_rocket).**
+> **PostgreSQL engine for [d_rocket 3.0](https://pub.dev/packages/d_rocket).**
 > The runtime that powers the `PgDb` facade over the
 > Postgres wire protocol. Lockstep with
-> [`d_rocket_engine_sqlite`](../d_rocket_engine_sqlite/):
-> the Postgres engine in the 2.7 compatibility line.
+> [`d_rocket_engine_sqlite`](https://pub.dev/packages/d_rocket_engine_sqlite):
+> the Postgres engine in the 3.0 compatibility line.
 
 `d_rocket` is engine-agnostic. Each database
 backend (SQLite, Postgres, IndexedDB on the web, …)
@@ -31,7 +31,7 @@ app, **`d_rocket_engine_postgres` is the right
 choice** — Postgres handles concurrent writers,
 replication, and large datasets.
 
-## Status: 2.7.0 compatibility line
+## Status: 3.0.0 compatibility line
 
 | Feature | Current contract |
 | --- | --- |
@@ -44,8 +44,8 @@ replication, and large datasets.
 | `?` placeholder rewrite to `$N` | Supported |
 | Error wrapping with `DatabaseException` | Supported |
 | SQL LINQ pushdown | Explicitly SQLite-only |
-| Connection pooling | Use `postgres_pool` directly |
-| `LISTEN` / `NOTIFY` advanced access | Available through the underlying connection |
+| Connection pooling | Built-in `PostgresPool` with configurable min/max connections |
+| `LISTEN` / `NOTIFY` | `PostgresListenNotify` uses a dedicated listener connection |
 | libpq FFI | Not included; wire protocol only |
 
 ## What you can do
@@ -58,17 +58,20 @@ replication, and large datasets.
   auto-migrator (via `db.context`).
 * Open the connection from a URL or from
   individual host/port/database/username/password.
-* Use the engine's underlying `Connection` (via
-  `db.provider.connection`) for advanced cases
-  (COPY, LISTEN/NOTIFY, etc.).
+* Use `PostgresListenNotify` for typed LISTEN/NOTIFY events. The `PgDb.provider`
+  property exposes the shared `AsyncQueryProvider` contract; applications that
+  need a raw `package:postgres` connection can open an explicit
+  `PostgresQueryProvider` and own its lifecycle.
 
 ## Explicit boundaries
 
 * SQL LINQ `Queryable<T>` pushdown is not advertised for this engine. Use
   `db.provider.selectAsync(...)` and `db.provider.executeAsync(...)` for raw
   asynchronous SQL. SQLite remains the authoritative LINQ engine.
-* Built-in connection pooling is not included. Use `package:postgres_pool`
-  directly and wrap each pooled connection in a `PostgresQueryProvider`.
+* The built-in pool is intentionally asynchronous and exposes the common
+  `AsyncQueryProvider` contract. A transaction pins all operations to one
+  physical connection until commit or rollback, so temporary tables and
+  session state remain valid inside the transaction.
 
 ## Wire protocol vs libpq FFI
 
@@ -91,9 +94,10 @@ trade-off:
 The wire protocol covers the common
 case and works on every platform Dart
 supports (including Flutter on Android, iOS,
-and Web). A future 2.x release may add a
+and Web). A future release may add a
 parallel `libpq` FFI binding for cases that
-need libpq's extra features.
+need libpq's extra features; that capability
+is not part of the current package contract.
 
 ## Usage
 
@@ -101,8 +105,8 @@ need libpq's extra features.
 
 ```yaml
 dependencies:
-  d_rocket: ^2.7.0
-  d_rocket_engine_postgres: ^2.7.0
+  d_rocket: ^3.0.0
+  d_rocket_engine_postgres: ^3.0.0
 ```
 
 ### main.dart
@@ -185,7 +189,7 @@ table on first run and applies the safe diffs
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/torogoz-tech/d_rocket_engine_postgres/blob/main/LICENSE).
 
 ## Author
 

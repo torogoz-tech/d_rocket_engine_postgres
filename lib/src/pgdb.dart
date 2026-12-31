@@ -1,4 +1,4 @@
-/// The `PgDb` facade for d_rocket 2.0 with the
+/// The `PgDb` facade for d_rocket 3.0 with the
 /// Postgres engine.
 ///
 /// Mirrors the SQLite engine's `Db` class:
@@ -13,8 +13,8 @@
 /// SQLite engine is the only one shipping in
 /// 2.0 that uses the SQL LINQ path. The
 /// Postgres engine is a raw-SQL engine in
-/// 2.0.0; the SQL LINQ / `db.set<T>().where()`
-/// is a 2.1 feature. For 2.0.0 the user uses
+/// The Postgres provider exposes the async SQL/LINQ
+/// boundary documented for the 3.0 package family.
 /// the Postgres `QueryProvider` directly for
 /// queries, and `PgDb.context` to access the
 /// `DbContext` for migrations, change tracking,
@@ -47,11 +47,9 @@ library;
 
 import 'package:d_rocket/d_rocket.dart';
 
-import 'pg/query_provider.dart';
-
-/// The Postgres-engine [Db] facade.
+/// The Postgres-engine database facade.
 class PgDb {
-  final PostgresQueryProvider _provider;
+  final AsyncQueryProvider _provider;
   final DbContext _context;
 
   PgDb._(this._provider, this._context);
@@ -59,7 +57,7 @@ class PgDb {
   /// The raw Postgres provider. Use this for
   /// direct SQL queries (SELECT / INSERT /
   /// UPDATE / DELETE).
-  PostgresQueryProvider get provider => _provider;
+  AsyncQueryProvider get provider => _provider;
 
   /// The engine-agnostic DbContext. Use this
   /// for migrations, change tracking, the
@@ -121,15 +119,7 @@ class PgDb {
       path: url,
       password: password,
     );
-    if (raw is! PostgresQueryProvider) {
-      throw DatabaseException(
-        'The registered engine returned a non-Postgres provider '
-        '(${raw.runtimeType}). PgDb requires '
-        'PostgresQueryProvider.',
-        cause: raw.runtimeType,
-      );
-    }
-    final PostgresQueryProvider provider = raw;
+    final AsyncQueryProvider provider = raw;
     final DbContext ctx = _PostgresContext(
       provider,
       entityMetas: entityMetas,
@@ -162,12 +152,12 @@ class PgDb {
   Future<AutoMigrationResult> runAutoMigrations() async {
     final _PostgresContext ctx = _context as _PostgresContext;
     if (ctx._entityMetas.isEmpty) {
-      return AutoMigrationResult(
-        applied: const <SchemaDiff>[],
-        unsafe: const <SchemaDiff>[],
+      return const AutoMigrationResult(
+        applied: <SchemaDiff>[],
+        unsafe: <SchemaDiff>[],
         snapshot: SchemaSnapshot(
           version: 1,
-          tables: const <SchemaTable>[],
+          tables: <SchemaTable>[],
         ),
       );
     }
@@ -217,7 +207,7 @@ class _PostgresContext extends DbContext {
     _entityMetas.addAll(entityMetas);
   }
 
-  final PostgresQueryProvider _provider;
+  final AsyncQueryProvider _provider;
   final List<EntityMeta> _entityMetas = <EntityMeta>[];
 
   /// helper: the list of [EntityMeta]s passed

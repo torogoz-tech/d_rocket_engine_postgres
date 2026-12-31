@@ -98,8 +98,7 @@ void main() {
         );
         final ev = _translateForTest(n);
         expect(ev, isNotNull);
-        expect(ev!.row, isNull,
-            reason: 'wide rows drop the row key');
+        expect(ev!.row, isNull, reason: 'wide rows drop the row key');
         expect(ev.primaryKey, equals(<String, Object?>{'id': 42}));
       });
 

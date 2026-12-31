@@ -6,35 +6,15 @@
 // trigger → NOTIFY → LISTEN → DbChangeEvent
 // flow end-to-end.
 //
-// Connection parameters are read from
-// environment variables:
-//
-//   POSTGRES_HOST   (default: localhost)
-//   POSTGRES_PORT   (default: 5433)
-//   POSTGRES_USER   (default: ai_user)
-//   POSTGRES_PASS   (default: <none>)
-//   POSTGRES_DB     (default: ai_knowledge)
-//   POSTGRES_SSL    (default: disable)
-//
-// The defaults match the
-// `pgvector/pgvector:pg17` container
-// running on the d_rocket workstation
-// (port 5433 to avoid colliding with
-// Postgres.app on 5432). On CI / other
-// hosts, set the env vars to point at
-// the appropriate instance. If no
-// Postgres is reachable, the tests
-// SKIP cleanly (no failure).
+// The connection URL is read from TEST_PG_URL.
+// If no URL is configured, the tests skip
+// cleanly. This keeps local and CI runs on the
+// same connection contract and avoids
+// workstation-specific credentials or ports.
 //
 // To run manually:
 //
-//   # default (localhost:5433):
-//   dart test test/integration/listen_notify_pg_test.dart
-//
-//   # custom host:
-//   POSTGRES_HOST=db.internal POSTGRES_PORT=5432 \
-//   POSTGRES_USER=app POSTGRES_PASS=secret \
-//   POSTGRES_DB=app_test POSTGRES_SSL=require \
+//   TEST_PG_URL=postgres://user:pass@host:5432/db \
 //     dart test test/integration/listen_notify_pg_test.dart
 //
 // This file lives in `test/integration/`
@@ -57,61 +37,28 @@ import 'package:test/test.dart';
 /// defaults (the `pgvector/pgvector:pg17`
 /// container on localhost:5433).
 class PgEnv {
-  static String host =
-      Platform.environment['POSTGRES_HOST'] ?? 'localhost';
-  static int port =
-      int.parse(Platform.environment['POSTGRES_PORT'] ?? '5433');
-  static String user =
-      Platform.environment['POSTGRES_USER'] ?? 'ai_user';
-  static String pass =
-      Platform.environment['POSTGRES_PASS'] ??
-          'Ep8y4iR92Gj06q4m5AtbM9Dff9DWnOwMbEjTqDFBPKg=';
-  static String db =
-      Platform.environment['POSTGRES_DB'] ?? 'ai_knowledge';
-  static String ssl =
-      Platform.environment['POSTGRES_SSL'] ?? 'disable';
+  static String? get url => Platform.environment['TEST_PG_URL'];
 
-  static Endpoint get endpoint => Endpoint(
-        host: host,
-        port: port,
-        database: db,
-        username: user,
-        password: pass,
-      );
-
-  /// Build a `postgres://user:pass@host:port/db`
-  /// URL for `PostgresPool.open(url: ...)`.
-  /// `package:postgres`'s `Endpoint` does
-  /// NOT have a `toString()` that produces
-  /// a URL, so we build it ourselves.
-  ///
-  /// SSL is disabled by default — the
-  /// workstation's `pgvector` container
-  /// doesn't speak TLS, and the `package:
-  /// postgres` client refuses to connect
-  /// without an explicit `sslmode=disable`.
-  /// Set `POSTGRES_SSL=require` to opt
-  /// back in (CI typically provides a
-  /// TLS-terminating proxy).
-  static String get url {
-    final String encoded = Uri.encodeComponent(pass);
-    return 'postgres://$user:$encoded@$host:$port/$db?sslmode=$ssl';
+  static String get hostLabel {
+    final String? value = url;
+    if (value == null) return 'unset';
+    try {
+      final Uri parsed = Uri.parse(value);
+      return '${parsed.host}:${parsed.port}';
+    } on FormatException {
+      return 'invalid URL';
+    }
   }
-
-  static SslMode get sslMode =>
-      ssl == 'require' ? SslMode.require : SslMode.disable;
 }
 
 /// Probes the Postgres connection once.
 /// Returns true if reachable, false
 /// otherwise. The probe is a SELECT 1
 /// (the cheapest possible query).
-Future<bool> _pgReachable(Endpoint endpoint, SslMode sslMode) async {
+Future<bool> _pgReachable(String? url) async {
+  if (url == null || url.isEmpty) return false;
   try {
-    final conn = await Connection.open(
-      endpoint,
-      settings: ConnectionSettings(sslMode: sslMode),
-    );
+    final conn = await Connection.openFromUrl(url);
     final r = await conn.execute('SELECT 1');
     await conn.close();
     return r.isNotEmpty;
@@ -147,7 +94,8 @@ List<String> _splitSqlScript(String script) {
   while (i < script.length) {
     final String c = script[i];
     // Block comment
-    if (!inSingle && dollarTag == null &&
+    if (!inSingle &&
+        dollarTag == null &&
         c == '/' &&
         i + 1 < script.length &&
         script[i + 1] == '*') {
@@ -162,7 +110,8 @@ List<String> _splitSqlScript(String script) {
       continue;
     }
     // Line comment
-    if (!inSingle && dollarTag == null &&
+    if (!inSingle &&
+        dollarTag == null &&
         c == '-' &&
         i + 1 < script.length &&
         script[i + 1] == '-') {
@@ -175,8 +124,8 @@ List<String> _splitSqlScript(String script) {
     // Dollar-quoted string
     if (!inSingle && c == r'$') {
       int j = i + 1;
-      while (j < script.length &&
-          (RegExp(r'[A-Za-z0-9_]').hasMatch(script[j]))) {
+      while (
+          j < script.length && (RegExp(r'[A-Za-z0-9_]').hasMatch(script[j]))) {
         j++;
       }
       final String tag = script.substring(i, j);
@@ -230,23 +179,20 @@ Future<void> _executeScript(Connection conn, String script) async {
   }
 }
 
-Future<Connection> openConn() => Connection.open(
-      PgEnv.endpoint,
-      settings: ConnectionSettings(sslMode: PgEnv.sslMode),
-    );
+Future<Connection> openConn() => Connection.openFromUrl(PgEnv.url!);
 
 void main() {
   bool pgOk = false;
 
   setUpAll(() async {
-    pgOk = await _pgReachable(PgEnv.endpoint, PgEnv.sslMode);
+    pgOk = await _pgReachable(PgEnv.url);
   });
 
   test('installNotifyTriggersSql + LISTEN → NOTIFY roundtrip', () async {
     if (!pgOk) {
       markTestSkipped(
         'Postgres not reachable at '
-        '${PgEnv.host}:${PgEnv.port} — skipping',
+        '${PgEnv.hostLabel} — skipping',
       );
       return;
     }
@@ -269,7 +215,7 @@ void main() {
 
     // 2. Open the pool + a listener.
     final pool = await PostgresPool.open(
-      url: PgEnv.url,
+      url: PgEnv.url!,
       config: PoolConfig(min: 1, max: 4),
     );
     final listener = await PostgresListenNotify.open(
@@ -299,9 +245,8 @@ void main() {
 
     // 4. UPDATE; expect op=update.
     final completer2 = Completer<DbChangeEvent>();
-    final sub2 = listener.stream
-        .where((e) => e.op == DbChangeOp.update)
-        .listen((e) {
+    final sub2 =
+        listener.stream.where((e) => e.op == DbChangeOp.update).listen((e) {
       if (!completer2.isCompleted) completer2.complete(e);
     });
     await inserter.execute(
@@ -315,9 +260,8 @@ void main() {
 
     // 5. DELETE; expect op=delete + row=null.
     final completer3 = Completer<DbChangeEvent>();
-    final sub3 = listener.stream
-        .where((e) => e.op == DbChangeOp.delete)
-        .listen((e) {
+    final sub3 =
+        listener.stream.where((e) => e.op == DbChangeOp.delete).listen((e) {
       if (!completer3.isCompleted) completer3.complete(e);
     });
     await inserter.execute(
@@ -328,8 +272,7 @@ void main() {
       const Duration(seconds: 10),
     );
     expect(ev3.op, equals(DbChangeOp.delete));
-    expect(ev3.row, isNull,
-        reason: 'DELETE events drop the row payload');
+    expect(ev3.row, isNull, reason: 'DELETE events drop the row payload');
 
     // 6. Cleanup.
     await sub.cancel();
@@ -350,7 +293,7 @@ void main() {
     if (!pgOk) {
       markTestSkipped(
         'Postgres not reachable at '
-        '${PgEnv.host}:${PgEnv.port} — skipping',
+        '${PgEnv.hostLabel} — skipping',
       );
       return;
     }
@@ -372,7 +315,7 @@ void main() {
     await setup.close();
 
     final pool = await PostgresPool.open(
-      url: PgEnv.url,
+      url: PgEnv.url!,
       config: PoolConfig(min: 1, max: 4),
     );
     final listener = await PostgresListenNotify.open(
@@ -399,8 +342,7 @@ void main() {
       const Duration(seconds: 10),
     );
     expect(ev.op, equals(DbChangeOp.insert));
-    expect(ev.row, isNull,
-        reason: 'wide rows must drop the row key');
+    expect(ev.row, isNull, reason: 'wide rows must drop the row key');
 
     await sub.cancel();
     await listener.close();

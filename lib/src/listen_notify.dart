@@ -197,8 +197,7 @@ class PostgresListenNotify {
   final String table;
 
   /// The channel name we LISTEN on.
-  static String channelForTable(String table) =>
-      'd_rocket_changes_$table';
+  static String channelForTable(String table) => 'd_rocket_changes_$table';
 
   PostgresListenNotify._(
     this._conn,
@@ -206,8 +205,7 @@ class PostgresListenNotify {
     this.table,
   ) {
     stream = _channelStream
-        .map((String payload) =>
-            _payloadToChangeEvent(payload))
+        .map((String payload) => _payloadToChangeEvent(payload))
         .where((DbChangeEvent? e) => e != null)
         .cast<DbChangeEvent>();
   }
@@ -233,8 +231,7 @@ class PostgresListenNotify {
     // `Stream<String>`) each time. We grab
     // one and cache it; subsequent listens
     // are idempotent on the same channel.
-    final Stream<String> filtered =
-        conn.connection.channels[channel];
+    final Stream<String> filtered = conn.connection.channels[channel];
     return PostgresListenNotify._(conn, filtered, table);
   }
 
