@@ -249,6 +249,13 @@ class PostgresQueryProvider implements AsyncQueryProvider {
   }
 
   @override
+  Future<int?> executeAndReturnAffectedAsync(String sql,
+      [List<Object?>? binds]) async {
+    await executeAsync(sql, binds);
+    return null;
+  }
+
+  @override
   Future<int> lastInsertRowIdAsync() async {
     // Postgres does not have a per-connection
     // "last insert id" like SQLite's

@@ -1,6 +1,6 @@
 name: d_rocket_engine_postgres
 description: PostgreSQL engine for d_rocket applications using asynchronous database access.
-version: 3.0.0
+version: 3.0.1
 
 repository: https://github.com/torogoz-tech/d_rocket_engine_postgres
 homepage: https://github.com/torogoz-tech/d_rocket_engine_postgres
